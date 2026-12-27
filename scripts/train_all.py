@@ -12,10 +12,10 @@ short = dev.win_s.values < 1
 KEEP = {'excl69': ~only, 'long': ~short, 'age40': aged >= 40, 'age30_60': (aged >= 30) & (aged <= 60), 'agelt40': aged < 40}
 STD = dict(LR='LogReg', SVM='SVM-RBF', RF='RandomForest', GB='GradientBoosting')
 
-class Control(QPhysMoE):
+class Control(AuraMoE):
     """Simpler designs with the same scaling, loss, optimiser, epochs and inner folds."""
     def __init__(s, X, kind):
-        QPhysMoE.__init__(s, X, 'no_quantum'); s.k = kind; d = len(FEATS)
+        AuraMoE.__init__(s, X, 'no_quantum'); s.k = kind; d = len(FEATS)
         mlp = lambda d, h: nn.Sequential(nn.Dropout(.1), nn.Linear(d, h), nn.Tanh(), nn.Dropout(.2), nn.Linear(h, 1))
         if kind.startswith('mlp'): s.net = mlp(d, int(kind[3:])); s.ex = nn.ModuleList(); s.gate = None; s.q = None
         if kind == 'moe_all': s.ex = nn.ModuleList([mlp(d, 3) for _ in range(3)]); s.q = None                  # every expert sees all features

@@ -1,4 +1,4 @@
-"""Numbers that are quoted in the text and in Tables 7, 8, 11 and A11 and are not in another results file."""
+"""Numbers that are quoted in the text and in Tables 7, 8, 11 and A17 and are not in another results file."""
 import sys; sys.path.insert(0, 'scripts')
 from core import *
 import pickle

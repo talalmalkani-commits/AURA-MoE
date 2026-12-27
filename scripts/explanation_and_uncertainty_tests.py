@@ -3,7 +3,7 @@ from core import *
 from itertools import combinations
 torch.set_num_threads(1)
 D=pickle.load(open('work/run_full.pkl','rb'))
-def mk_(sd): m=QPhysMoE(Xd[:50],'full'); m.load_state_dict(sd); return m.eval()
+def mk_(sd): m=AuraMoE(Xd[:50],'full'); m.load_state_dict(sd); return m.eval()
 fin=[dict(b,models=[mk_(s) for s in S_]) for b,S_ in D['fin']]; B0=fin[0]; part=sys.argv[1]
 med=np.nanmedian(Xd,0); fill=lambda X:np.where(np.isfinite(X),X,med); G={g:SLICES[g] for g in GROUPS}
 if part=='values':   # SHAP values of single features for every VOICED speaker (first final model)
