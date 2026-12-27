@@ -1,4 +1,4 @@
-# Code and saved results for the paper "Speaker Age as a Shortcut in Machine Learning-Based Voice Disorder Detection: A Two-Database Study"
+# Code and saved results for the paper "Machine Learning for Voice Disorder Detection: Influence of Age and Sex in Two Databases"
 
 Saddam Hussain Khan, Talal Saeed, Shams ur Rehman, Qurat-ul-ain Mastoi, Toqeer Ali Syed, Arshad Ali
 
