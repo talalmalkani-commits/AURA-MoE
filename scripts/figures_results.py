@@ -108,6 +108,22 @@ def features():
     a=A[1]; a.axhline(0,color=RULE,lw=.7); a.axvline(0,color=RULE,lw=.7); a.plot([-.45,.45],[-.45,.45],color=MUTE,lw=.7,ls=(0,(3,2)))
     for g,m in(('perturbation','o'),('noise','^'),('spectral','s')): k=T.feature.map(grp)==g; a.plot(T.train_cliffs_delta[k],T.external_cliffs_delta[k],m,mfc=GC[g],mec='white',mew=.6,ms=6,label=g.capitalize())
     a.set_xlim(-.45,.45); a.set_ylim(-.45,.45); a.set_xticks([-.4,-.2,0,.2,.4]); a.set_yticks([-.4,-.2,0,.2,.4]); a.set_xlabel("Cliff's delta in SVD"); a.set_ylabel("Cliff's delta in VOICED"); a.legend(loc='upper left',bbox_to_anchor=(.02,.99),handlelength=1); f.tight_layout(w_pad=1.5,rect=(0,0,1,.96)); letter(f,A[0],'(a)'); letter(f,A[1],'(b)'); save(f,'Figure_A1')
+def parts():
+    """age-sex part and voice part of the AUC (split_main.py, all_recordings_summary.py)"""
+    from matplotlib.patches import Patch
+    M=['AURA','LR','SVM','RF','GB','hubert','wav2vec2']; L=['AURA-MoE','Logistic regression','SVM (RBF)','Random forest','Gradient boosting','HuBERT (frozen)','wav2vec 2.0 (frozen)']; AGE='#D9A441'
+    T=pd.read_csv('work/res/table_split_main.csv').set_index(['cohort','model']); Q=pd.read_csv('work/res/table_all_recordings.csv'); Q=Q[Q.input=='all'].set_index(['training','model'])
+    V=[('SVD, one /a/',lambda m,b:(T.loc[('SVD',m),b+'_demographic'],T.loc[('SVD',m),b+'_voice'])),('SVD, all recordings',lambda m,b:tuple(Q.loc[('none' if b=='unb' else 'overlap',m),['demographic','voice']])),('VOICED, one /a/',lambda m,b:(T.loc[('VOICED',m),b+'_demographic'],T.loc[('VOICED',m),b+'_voice']))]
+    f,A=plt.subplots(1,3,figsize=(6.5,3.15),sharey=True)
+    for a,(t,v) in zip(A,V):
+        for i,m in enumerate(M):
+            for b,d,k in (('unb',-.19,.5),('bal',.19,1)): x,z=v(m,b); a.barh(i+d,x,.32,left=.5,color=tint(AGE,k),lw=0); a.barh(i+d,z,.32,left=.5+x,color=tint(ON,k),lw=0); a.text(.5+x+z+.006,i+d,f'{.5+x+z:.3f}',va='center',fontsize=6.3,color=MUTE)
+        a.set_xlim(.5,.95); a.set_xticks([.5,.6,.7,.8,.9]); a.set_xlabel('AUC'); a.spines['left'].set_visible(False); a.tick_params(axis='y',length=0); xgrid(a); a.axvline(.5,color=INK,lw=.6)
+    A[0].set_yticks(range(7),L); A[0].set_ylim(6.55,-.55); f.tight_layout(w_pad=1.1,rect=(0,.1,1,.95))
+    f.legend([Patch(fc=tint(AGE,.5)),Patch(fc=tint(ON,.5)),Patch(fc=AGE),Patch(fc=ON)],['Age-sex part, not balanced','Voice part, not balanced','Age-sex part, balanced','Voice part, balanced'],ncol=4,loc='lower center',bbox_to_anchor=(.5,.01),handlelength=.9,handleheight=.8,columnspacing=1.3)
+    letter(f,A[0],'(a)'); A[0].annotate(V[0][0],(0,1),(0,7),xycoords='axes fraction',textcoords='offset points',fontsize=7.5)
+    for a,s,(t,_) in zip(A[1:],('(b)','(c)'),V[1:]): letter(f,a,s,t,a.get_position().x0,18)
+    save(f,'Figure_8')
 if __name__=='__main__':
-    F=dict(ages=ages,shortcut=shortcut,families=families,matching=matching,roc=roc,ablation=ablation,calibration=calibration,referral=referral,explain=explain,features=features)
+    F=dict(ages=ages,shortcut=shortcut,families=families,parts=parts,matching=matching,roc=roc,ablation=ablation,calibration=calibration,referral=referral,explain=explain,features=features)
     for q in sys.argv[1:] or F: F[q]()
