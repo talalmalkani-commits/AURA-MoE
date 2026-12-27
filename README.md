@@ -1,4 +1,4 @@
-# Code and saved results for the paper "Age Bias in Machine Learning-Based Voice Disorder Detection: Effect of Age-Sex Balancing"
+# Code and saved results for the paper "Speaker Age as a Shortcut in Machine Learning-Based Voice Disorder Detection: A Two-Database Study"
 
 Saddam Hussain Khan, Talal Saeed, Shams ur Rehman, Qurat-ul-ain Mastoi, Toqeer Ali Syed, Arshad Ali
 
