@@ -20,7 +20,7 @@ if part=='shap':
         for r in range(3):
             for S in combinations([j for j in range(3) if j!=i],r): o+=math.factorial(r)*math.factorial(2-r)/6*(v[tuple(sorted(S+(i,)))]-v[S])
         ph[K[i]]=o
-    t=sum(np.abs(o).mean() for o in ph.values()); print('grouped Shapley share (joint masking)',{k:(round(np.abs(o).mean(),3),round(np.abs(o).mean()/t,3)) for k,o in ph.items()})
+    t=sum(np.abs(o).mean() for o in ph.values()); json.dump({k:100*np.abs(o).mean()/t for k,o in ph.items()},open('work/group_shares.json','w')); print('grouped Shapley share (joint masking)',{k:(round(np.abs(o).mean(),3),round(np.abs(o).mean()/t,3)) for k,o in ph.items()})
     print('AUC of each group contribution alone VOICED',{k:round(roc_auc_score(ye,o),3) for k,o in ph.items()}); print('mean contribution healthy/disorder',{k:(round(o[ye==0].mean(),3),round(o[ye==1].mean(),3)) for k,o in ph.items()})
     g=np.random.default_rng(1)
     for nm,X0,y,pr in(('VOICED',Xe,ye,None),):
@@ -57,7 +57,7 @@ if part=='del':
 if part=='cf':
     exec(cut('def counterfactual(','torch.set_num_threads(max').replace('FINAL["full"][0]','B0'))
     pe=predict(B0,Xe); th=B0['thr']; sick=np.where((ye==1)&(pe>=th))[0]; sick=sick[np.argsort(np.abs(pe[sick]-np.median(pe[sick])))][:40]; m0=B0['models'][0]; ST=lambda X:m0.standardise(torch.tensor(np.asarray(X),dtype=torch.float32)).numpy().astype(float)
-    C=[counterfactual(Xe[i],0) for i in sick]; ok=[k for k,c in enumerate(C) if c is not None]; Z0=ST(Xe[sick])[ok]; Z1=Z0+np.array([C[k] for k in ok]); A_=ST(Xd); H=A_[yd==0]; print('found',len(ok))
+    C=[counterfactual(Xe[i],0) for i in sick]; ok=[k for k,c in enumerate(C) if c is not None]; Z0=ST(Xe[sick])[ok]; Z1=Z0+np.array([C[k] for k in ok]); A_=ST(Xd); H=A_[yd==0]; print('found',len(ok),'of',len(sick))
     def knn(Z,Q,k=5,self_=False): d=np.sort(np.sqrt(((Z[:,None]-Q[None])**2).sum(-1)),1); return d[:,1:k+1].mean(1) if self_ else d[:,:k].mean(1)
     ra=np.quantile(knn(A_,A_,self_=True),.95); print('5NN distance to SVD: 95th pct real',ra.round(2),'before',np.median(knn(Z0,A_)).round(2),'after',np.median(knn(Z1,A_)).round(2),'share of cf within real 95%',(knn(Z1,A_)<=ra).mean().round(3),'originals',(knn(Z0,A_)<=ra).mean().round(3))
     ch=np.array([C[k] for k in ok]); J=[FEATS.index(f) for f in('jitter_local','jitter_rap','jitter_ppq5')]; print('features changed >0.1 SD median',np.median((abs(ch)>.1).sum(1)),'share',{f:round((abs(ch[:,FEATS.index(f)])>.1).mean(),3) for f in('jitter_local','jitter_ppq5','shimmer_local','jitter_rap','mfcc9')}); 
@@ -68,7 +68,7 @@ if part=='unc':
         return np.mean([(q[5]+q[6]).numpy() for q in o],0),np.mean([q[5].numpy() for q in o],0),np.mean([q[6].numpy() for q in o],0),np.std([q[0].numpy() for q in o],0)
     Ui=np.zeros((4,5,len(yd)))
     for r,k,a_,b_,_,S_ in D['out']: Ui[:,r,b_]=Uo([mk_(s) for s in S_],Xd[b_])
-    Ue=np.array([Uo(b['models'],Xe) for b in fin]).mean(0); g=np.random.default_rng(42)
+    Ue=np.array([Uo(b['models'],Xe) for b in fin]).mean(0); np.savez('work/U.npz',U=Ui.mean(1)[0],H=Ui.mean(1)[1],Ue=Ue[0],He=Ue[1]); g=np.random.default_rng(42)
     for n,y,p,V in(('SVD',yd,PI.p_full.values,Ui.mean(1)),('VOICED',ye,PE.p_full.values,Ue)):
         H=-(p*np.log(p)+(1-p)*np.log(1-p)); sc={'U (routing)':V[0],'entropy of classical score':V[1],'expert disagreement':V[2],'spread of 4 networks':V[3],'final probability (entropy = max prob)':H}; e=((p>=.5)!=y).astype(float)
         def au(s,e): o=np.argsort(s,kind='stable'); return (np.cumsum(e[o])/np.arange(1,len(e)+1)).mean()

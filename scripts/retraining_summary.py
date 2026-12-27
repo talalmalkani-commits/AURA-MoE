@@ -1,7 +1,11 @@
 import sys,pickle; sys.path.insert(0,'scripts')
 from core import *
-R_=pickle.load(open('work/e1.pkl','rb')); A=roc_auc_score; sx=np.asarray(dev.sex.values,dtype=object).astype(str)
-exec(open('scripts/a1.py').read().split('# ---- matching')[1].split("f,un=")[0]) if False else None
+R0=pickle.load(open('work/e1.pkl','rb')); R_={}
+for k_,o_ in R0.items():
+    a_=k_.split('_'); w_=a_[-1]; c_='_'.join(a_[:-1])
+    if c_.startswith('start'): t_,v_=c_.split('_',1); v_=v_.replace('ctl_','').replace('full','AURA'); R_[(f'arch|{v_}|{w_}' if t_=='start0' else t_.replace('start','seed')+f'|{v_}|{w_}')]=o_
+    else: t_,v_=c_.rsplit('_',1); R_[f'{t_}|{v_}|{w_}']=o_
+A=roc_auc_score; sx=np.asarray(dev.sex.values,dtype=object).astype(str)
 def m2(seed,y,ag,sx,cal=3):
     g=np.random.default_rng(seed);free=set(np.where(y==1)[0]);o=[]
     for a in g.permutation(np.where(y==0)[0]):
@@ -47,7 +51,7 @@ for w in (1,0):
 for v in ('no_quantum','classical_twin','uniform_gate'): K=[f'seed{s}|{v}|1' for s in range(1,5) if f'seed{s}|{v}|1' in R_]; line(v,[PI['p_'+v].values]+[R_[k]['P'].mean(0) for k in K],[PE['p_'+v].values]+[R_[k]['Pe'].mean(0) for k in K])
 for v in ('mlp12','mlp64','moe_all','groups_fixed'): K=[f'arch|{v}|1']+[f'seed{s}|{v}|1' for s in range(1,5) if f'seed{s}|{v}|1' in R_]; line(v,[R_[k]['P'].mean(0) for k in K],[R_[k]['Pe'].mean(0) for k in K])
 for v in ('mlp12','mlp64','moe_all','groups_fixed'):
-    b,u=R_[f'arch|{v}|1'],R_[f'arch|{v}|0']; p,q,pe,qe=b['P'].mean(0),u['P'].mean(0),b['Pe'].mean(0),u['Pe'].mean(0); de=dec(b).astype(int); dee=((b['Pe']-b['Te']).mean(0)>=0).astype(int)
-    print(v,'AUC',A(yd,p).round(3),ci(yd,p),'AURA minus',delong(yd,f,p),dci(yd,f,p),'mcn',mcnemar(yd,PI.pred_full.values,de),'| VOICED',A(ye,pe).round(3),ci(ye,pe),delong(ye,fe,pe),dci(ye,fe,pe),'mcn',mcnemar(ye,PE.pred_full.values,dee),'| unb',A(yd,q).round(3),A(ye,qe).round(3))
+    b=R_[f'arch|{v}|1']; p,pe=b['P'].mean(0),b['Pe'].mean(0); de=dec(b).astype(int); dee=((b['Pe']-b['Te']).mean(0)>=0).astype(int)
+    print(v,'AUC',A(yd,p).round(3),ci(yd,p),'AURA minus',delong(yd,f,p),dci(yd,f,p),'mcn',mcnemar(yd,PI.pred_full.values,de),'| VOICED',A(ye,pe).round(3),ci(ye,pe),delong(ye,fe,pe),dci(ye,fe,pe),'mcn',mcnemar(ye,PE.pred_full.values,dee))
 # paired seeds: AURA balanced minus unbalanced
 s=[(np.mean([A(yd[q],R_[f'seed{i}|AURA|1']['P'].mean(0)[q])-A(yd[q],R_[f'seed{i}|AURA|0']['P'].mean(0)[q]) for q in M]),A(ye,R_[f'seed{i}|AURA|1']['Pe'].mean(0))-A(ye,R_[f'seed{i}|AURA|0']['Pe'].mean(0))) for i in range(1,5) if f'seed{i}|AURA|0' in R_]; print('matched gain and external gain per new seed',np.round(s,4).tolist())

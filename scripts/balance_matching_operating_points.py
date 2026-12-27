@@ -49,10 +49,6 @@ for n,y,P in(('SVD',yd,PI),('VOICED',ye,PE)):
     se,sp=d[y==1].mean(),1-d[y==0].mean(); g=g0(); h,di=np.where(y==0)[0],np.where(y==1)[0]; bb=[(d[g.choice(di,len(di))].mean(),1-d[g.choice(h,len(h))].mean()) for _ in range(2000)]
     for pr in(.07,.2,.3,.5):
         F=lambda s,q:(s*pr/(s*pr+(1-q)*(1-pr)),q*(1-pr)/(q*(1-pr)+(1-s)*pr)); v=F(se,sp); c=np.array([F(*x) for x in bb]); print('  prev',pr,'PPV',v[0].round(3),np.quantile(c[:,0],[.025,.975]).round(3),'NPV',v[1].round(3),np.quantile(c[:,1],[.025,.975]).round(3))
-    lp=np.log(p/(1-p))[:,None]
-    def cal(i): m=LogisticRegression(C=1e6,max_iter=500).fit(lp[i],y[i]); s=m.coef_[0,0]; from scipy.optimize import brentq; a=brentq(lambda a:(1/(1+np.exp(-(a+lp[i,0])))).mean()-y[i].mean(),-10,10); return a,s
-    v=cal(np.arange(len(y))); g=g0(); c=np.array([cal(np.r_[g.choice(h,len(h)),g.choice(di,len(di))]) for _ in range(500)]); print('  calib-in-large, slope',np.round(v,3),np.quantile(c,[.025,.975],0).round(3).tolist())
-    # uncertainty rankings / AURC: final max prob
 # ---- strata
 def wil(k,n): r=stats.binomtest(int(k),int(n)).proportion_ci(method='wilson'); return f'{k/n:.3f} ({r.low:.3f}-{r.high:.3f}) n={n}'
 def auc_ci(y,p):
