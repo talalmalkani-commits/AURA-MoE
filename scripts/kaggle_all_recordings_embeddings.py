@@ -142,7 +142,7 @@ def session(s):
 import torch
 from transformers import AutoModel
 MODELS={"hubert":"facebook/hubert-base-ls960","wav2vec2":"facebook/wav2vec2-base"}
-nets={k:AutoModel.from_pretrained(v).eval() for k,v in MODELS.items()}; print("models loaded",flush=True)
+DEV='cuda' if torch.cuda.is_available() else 'cpu'; nets={k:AutoModel.from_pretrained(v).eval().to(DEV) for k,v in MODELS.items()}; print("models loaded",DEV,flush=True)
 def prep(b, t):
     raw, sr = parse_nsp(b); x = signal.resample_poly(harmonise(raw, sr, 60. if t == "phrase" else 1.), 2, 1); return (x - x.mean()) / np.sqrt(x.var() + 1e-7)
 E={k:np.full((len(meta),len(TYPES),768),np.nan,np.float32) for k in nets}; bad=0; T0=time.time(); S=list(meta.AufnahmeID)
@@ -150,11 +150,11 @@ with ThreadPoolExecutor(6) as ex:
     for c in range(0,len(S),40):
         for j,D in zip(range(c,c+40),ex.map(session,S[c:c+40])):
             for t,b in D.items():
-                try: X=torch.tensor(prep(b,t)[None],dtype=torch.float32)
+                try: X=torch.tensor(prep(b,t)[None],dtype=torch.float32).to(DEV)
                 except Exception as err: bad+=1; print(S[j],t,err); continue
                 if X.shape[1]<4800: bad+=1; continue
                 with torch.no_grad():
-                    for k,n in nets.items(): E[k][j,TYPES.index(t)]=torch.stack(n(X,output_hidden_states=True).hidden_states)[:,0].mean(1).mean(0).numpy()     # mean over time, then over the 13 layers
+                    for k,n in nets.items(): E[k][j,TYPES.index(t)]=torch.stack(n(X,output_hidden_states=True).hidden_states)[:,0].mean(1).mean(0).cpu().numpy()     # mean over time, then over the 13 layers
         print(c+40,dict(stat),bad,round(time.time()-T0),"s",flush=True)
         if c%400==0 or c+40>=len(S): np.savez_compressed(WORK/"emb_all_recordings.npz",id=np.array([f"svd_{i}" for i in meta.SprecherID]),types=np.array(TYPES),**{k:v.astype(np.float16) for k,v in E.items()})
 print("DONE")
