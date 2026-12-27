@@ -1,0 +1,5 @@
+corpus,non-voice predictors,AUC
+svd,age + sex only,0.8698625324746868
+svd,recording properties only,0.6005218304945095
+VOICED,age + sex only,0.5593702800046473
+VOICED,recording properties only,0.5682003020797026

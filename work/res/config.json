@@ -1,0 +1,20 @@
+{
+  "source": "svd",
+  "quick": false,
+  "seed": 42,
+  "sr": 8000,
+  "window_s": 1.0,
+  "qubits": 4,
+  "layers": 2,
+  "repeats": 5,
+  "outer": 5,
+  "inner": 4,
+  "epochs": 120,
+  "alpha": 0.1,
+  "quantum_budget": 0.4,
+  "n_train": 1618,
+  "n_external": 208,
+  "params_quantum": 29,
+  "params_twin": 31,
+  "torch": "2.11.0+cu130"
+}
