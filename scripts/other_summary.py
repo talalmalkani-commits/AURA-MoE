@@ -1,6 +1,6 @@
 """Summary of the added comparisons: other age-sex corrections and tuned settings (other_corrections.py), and networks that learn from the sound (kaggle_end_to_end.py).
 For each model: AUC in all speakers, weighted AUC, AUC within pairs of the same sex and at most 2 years apart, link of score and age in healthy speakers, AUC in VOICED;
-gains against the same model without balancing with 95% CI from 1,000 bootstrap samples of speakers. Result: work/res/table_other_models.csv (Table A12)
+gains against the same model without balancing with 95% CI from 1,000 bootstrap samples of speakers. Result: work/res/table_other_models.csv (Table A15)
 Usage: python scripts/other_summary.py"""
 import sys, os, pickle; sys.path.insert(0, 'scripts')
 from core import *

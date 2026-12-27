@@ -1,4 +1,4 @@
-"""False alarms and sensitivity by age (Table 7) and by sex (Table A13) without and with balancing, for all seven types of models, and two helpers (Holm correction, bootstrap CI)
+"""False alarms and sensitivity by age (Table 8) and by sex (Table A16) without and with balancing, for all seven types of models, and two helpers (Holm correction, bootstrap CI)
 that strict_summary.py uses for the added value of the voice."""
 import sys; sys.path.insert(0, 'scripts')
 from core import *

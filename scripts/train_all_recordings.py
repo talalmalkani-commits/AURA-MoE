@@ -8,7 +8,7 @@ import sys, os, time; sys.path.insert(0, 'scripts')
 from core import *
 torch.set_num_threads(1)
 TYPES = [f'{v}_{p}' for v in 'aiu' for p in ('n', 'h', 'l', 'lhl')] + ['phrase']; VAR = dict(AURA='full', LR='LogReg', SVM='SVM-RBF', RF='RandomForest', GB='GradientBoosting', hubert='SSL', wav2vec2='SSL')
-BASE['SSL'] = lambda s: LogisticRegression(C=.01, max_iter=3000)
+def ssl(s): return LogisticRegression(C=.01, max_iter=3000)
 def table(m, rec, emb=None):
     """features of one recording for every speaker, in the order of the main analysis; missing recordings are rows of NaN"""
     if m in ('hubert', 'wav2vec2'):
@@ -32,6 +32,7 @@ def pair_torch(X, y, a, sx, seed):
         opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(m.parameters(), 2.); opt.step(); sch.step()
     return m.eval()
 def ens(X, y, a, s, v, how, seed):
+    import core; core.BASE['SSL'] = ssl                    # set here, so that every worker process has it
     if how != 'pairs': return fit_ensemble(X, y, a if how == 'overlap' else np.full(len(y), np.nan), s, v, seed)
     return [(PairLR(X[i], y[i], a[i], s[i]) if v == 'LogReg' else pair_torch(X[i], y[i], a[i], s[i], seed * 10 + k)) for k, (i, _) in enumerate(StratifiedKFold(INNER, shuffle=True, random_state=seed).split(X, y))]
 def sc(ms, X): return np.mean([m.score(X) for m in ms], 0) if isinstance(ms[0], PairLR) else score(ms, X)

@@ -1,4 +1,4 @@
-"""Figures 3, 6 to 13 and A1, drawn from the saved results."""
+"""Figures 3, 6 to 14 and A1, drawn from the saved results."""
 from figure_helpers import *
 from style import *
 FD=np.load('work/figdata.npz'); fp,un=PI.p_full.values,PI.p_no_age_weighting.values; pe=PE.p_full.values
@@ -46,7 +46,7 @@ def matching():
         for q,lab,col,dx,h in((du,'Not balanced',OFF,-.09,True),(dp,'Balanced',ON,.09,False)):
             V=np.array([wilson(q[(yd==c)&(aged>=lo)&(aged<hi)].sum(),m) for (lo,hi,_),m in zip(ed,n)]); x=np.arange(3)+dx; print(l,lab,V[:,0].round(1),n); a.errorbar(x,V[:,0],yerr=[V[:,0]-V[:,1],V[:,2]-V[:,0]],color=col,marker='s' if h else 'o',ms=5,mfc='white' if h else col,mew=1.1,lw=1.3,elinewidth=.9,label=lab)
         a.set_xticks(range(3),[f'{e[2]}\nn = {m}' for e,m in zip(ed,n)]); a.set_xlim(-.4,2.4); a.set_ylim(0,100); a.set_ylabel(l); a.set_xlabel('Age (years)'); ygrid(a)
-    A[1].legend(loc='upper left',bbox_to_anchor=(.02,1)); f.tight_layout(w_pad=1.2,rect=(0,0,1,.95)); letter(f,A[0],'(a)'); letter(f,A[1],'(b)','Healthy speakers'); letter(f,A[2],'(c)','Patients'); save(f,'Figure_8')
+    A[1].legend(loc='upper left',bbox_to_anchor=(.02,1)); f.tight_layout(w_pad=1.2,rect=(0,0,1,.95)); letter(f,A[0],'(a)'); letter(f,A[1],'(b)','Healthy speakers'); letter(f,A[2],'(c)','Patients'); save(f,'Figure_9')
 def roc():
     f,A=plt.subplots(1,2,figsize=(6.5,3.35)); S=(('LogReg','Logistic regression',SPEC,'-',1),('SVM-RBF','SVM (RBF)',PERT,'-',1),('RandomForest','Random forest',DISORDER,'-',1),('GradientBoosting','Gradient boosting',NOISE,'-',1),('classical_twin','Classical twin',OFF,(0,(3,1.5)),1.2),('full','AURA-MoE',ON,'-',2))
     for a,y,P in((A[0],yd,PI),(A[1],ye,PE)):
@@ -55,7 +55,7 @@ def roc():
         a.set_aspect('equal'); a.set_xlim(0,1); a.set_ylim(0,1.005); a.set_xticks(np.arange(0,1.1,.2)); a.set_yticks(np.arange(0,1.1,.2)); a.set_xlabel('1 − specificity'); a.set_ylabel('Sensitivity')
         h=[Line2D([],[],color=c,ls=ls,lw=lw) for _,_,c,ls,lw in S][::-1]; V=[roc_auc_score(y,P['p_'+n].values) for n,*_ in S][::-1]; a.text(.975,.435,'AUC',ha='right',va='center',fontsize=6.8,color=MUTE)
         for i,((_,l,c,ls,lw),v) in enumerate(zip(S[::-1],V)): yy=.375-.063*i; a.plot([.40,.47],[yy,yy],color=c,ls=ls,lw=lw); a.text(.49,yy,l,va='center',fontsize=6.8,weight='bold' if i==0 else 'normal'); a.text(.975,yy,f'{v:.3f}',ha='right',va='center',fontsize=6.8,weight='bold' if i==0 else 'normal')
-    f.tight_layout(w_pad=1.5,rect=(0,0,1,.96)); letter(f,A[0],'(a)','SVD, internal'); letter(f,A[1],'(b)','VOICED, external'); save(f,'Figure_9')
+    f.tight_layout(w_pad=1.5,rect=(0,0,1,.96)); letter(f,A[0],'(a)','SVD, internal'); letter(f,A[1],'(b)','VOICED, external'); save(f,'Figure_10')
 def ablation():
     L=['No quantum expert','Classical twin','Quantum expert always on','Equal expert weights','Perturbation expert only','Noise expert only','Spectral expert only','Quantum expert only','No age-sex balancing']; f,A=plt.subplots(1,2,figsize=(6.5,2.9),sharey=True)
     for a,k in((A[0],'internal'),(A[1],'external')):
@@ -63,7 +63,7 @@ def ablation():
         for i,(m,lo,hi,p) in enumerate(T): c=ON if p<.05 else MUTE; a.plot([lo,hi],[i,i],color=c,lw=1.3); dot(a,m,i,c,not p<.05)
         a.set_xlabel('AUC of the full model minus changed model'); a.set_xlim(-.115,.115); a.set_xticks([-.1,-.05,0,.05,.1])
     A[0].set_yticks(range(9),L); A[0].set_ylim(8.5,-.5); f.tight_layout(w_pad=1.5,rect=(0,.07,1,.96)); f.legend(handles=[Line2D([],[],color=ON,marker='o',ms=5,lw=1.3,label='Significant after Holm correction'),Line2D([],[],color=MUTE,marker='o',ms=5,mfc='white',mew=1.1,lw=1.3,label='Not significant')],ncol=2,loc='lower center',bbox_to_anchor=(.6,.005))
-    letter(f,A[0],'(a)'); A[0].annotate('SVD, internal',(0,1),(0,7),xycoords='axes fraction',textcoords='offset points',fontsize=7.5); letter(f,A[1],'(b)','VOICED, external',A[1].get_position().x0,18); save(f,'Figure_10')
+    letter(f,A[0],'(a)'); A[0].annotate('SVD, internal',(0,1),(0,7),xycoords='axes fraction',textcoords='offset points',fontsize=7.5); letter(f,A[1],'(b)','VOICED, external',A[1].get_position().x0,18); save(f,'Figure_11')
 def calibration():
     U=np.load('work/U.npz'); f,A=plt.subplots(1,3,figsize=(6.5,2.4)); a=A[0]; a.plot([0,1],[0,1],color=RULE,lw=1)
     for p,y,l,h in((fp,yd,'SVD',False),(pe,ye,'VOICED',True)):
@@ -73,7 +73,7 @@ def calibration():
         er=((p>=.5)!=y).astype(float); n=np.arange(1,len(y)+1); k=n>=.1*len(y)
         for s,l,c,ls,lw in((-abs(p-.5),'Final probability',NOISE,'-',1),(e,'Entropy only',PERT,'-',1),(u,'Routing score $U$',ON,'-',1.7)): r=100*np.cumsum(er[np.argsort(s,kind='stable')])/n; a.plot(100*n[k]/len(y),r[k],color=c,ls=ls,lw=lw,label=l)
         a.set_xlim(8,100); a.set_xticks([20,40,60,80,100]); a.set_ylim(0,50); a.set_xlabel('Voices answered (%)'); a.set_ylabel('Errors (%)'); ygrid(a)
-    h,l=A[1].get_legend_handles_labels(); A[1].legend(h[::-1],l[::-1],loc='lower right'); f.tight_layout(w_pad=1.2,rect=(0,0,1,.95)); letter(f,A[0],'(a)'); letter(f,A[1],'(b)','SVD'); letter(f,A[2],'(c)','VOICED'); save(f,'Figure_11')
+    h,l=A[1].get_legend_handles_labels(); A[1].legend(h[::-1],l[::-1],loc='lower right'); f.tight_layout(w_pad=1.2,rect=(0,0,1,.95)); letter(f,A[0],'(a)'); letter(f,A[1],'(b)','SVD'); letter(f,A[2],'(c)','VOICED'); save(f,'Figure_12')
 def referral():
     res,ex=pickle.load(open('work/e2.pkl','rb')); n=len(yd); al=.1; P=np.zeros((5,n)); Q=np.zeros((2,5,n))
     for r,te,p,q,*_ in res: P[r,te]=p; Q[0,r,te],Q[1,r,te]=q[al]
@@ -87,7 +87,7 @@ def referral():
         a.barh(range(4),V[:,j],.62,left=left,color=c,ec='white',lw=1.2,label=l)
         for i in range(4): a.text(left[i]+V[i,j]/2,i,f'{V[i,j]:.0f}',ha='center',va='center',fontsize=7.2,color=tc,weight='bold')
         left+=V[:,j]
-    a.spines['left'].set_visible(False); a.tick_params(axis='y',length=0,labelleft=False); a.set_xlim(0,100.5); a.set_xlabel('Share of voices (%)'); f.tight_layout(w_pad=1.6,rect=(0,0,1,.955)); a.legend(ncol=3,loc='lower left',bbox_to_anchor=(.065,1.035),handlelength=.9,handleheight=.8,columnspacing=1.1); letter(f,A[0],'(a)'); letter(f,a,'(b)','',a.get_position().x0); save(f,'Figure_12')
+    a.spines['left'].set_visible(False); a.tick_params(axis='y',length=0,labelleft=False); a.set_xlim(0,100.5); a.set_xlabel('Share of voices (%)'); f.tight_layout(w_pad=1.6,rect=(0,0,1,.955)); a.legend(ncol=3,loc='lower left',bbox_to_anchor=(.065,1.035),handlelength=.9,handleheight=.8,columnspacing=1.1); letter(f,A[0],'(a)'); letter(f,a,'(b)','',a.get_position().x0); save(f,'Figure_13')
 def explain():
     T=pd.read_csv(R+'table_shap.csv'); S=T.sort_values('mean_abs_shap').tail(12); s1=100*T.groupby('group').mean_abs_shap.sum()/T.mean_abs_shap.sum(); J=json.load(open('work/group_shares.json'))
     f,A=plt.subplots(1,3,figsize=(6.5,2.75),gridspec_kw=dict(width_ratios=[1.15,.95,1.25])); a=A[0]; a.barh(range(12),S.mean_abs_shap,.66,color=[GC[q] for q in S.group]); a.set_yticks(range(12),[nm(q) for q in S.feature]); a.set_ylim(-.6,11.6); a.tick_params(axis='y',length=0); a.set_xlabel('Mean |SHAP| (log-odds)'); a.set_xticks([0,.1,.2]); xgrid(a); a.legend(handles=[Rectangle((0,0),1,1,fc=GC[q],label=q.capitalize()) for q in GC],loc='lower right',handlelength=.9,handleheight=.8,bbox_to_anchor=(1.04,.0))
@@ -100,7 +100,7 @@ def explain():
     a=A[2]; r=pickle.load(open('work/del.pkl','rb')); x=range(36)
     for (i,j),c,ls,l in(((1,1),OFF,(0,(3,1.5)),'Random, conditional'),((0,1),OFF,'-','Random, median'),((1,0),ON,(0,(3,1.5)),'SHAP order, conditional'),((0,0),ON,'-','SHAP order, median')): a.plot(x,r[i][j],color=c,ls=ls,lw=1.6,label=l)
     a.set_xlim(0,35); a.set_xticks([0,10,20,30]); a.set_ylim(0,1.18); a.set_yticks(np.arange(0,1.1,.2)); a.set_xlabel('Features replaced'); a.set_ylabel('Mean disorder probability'); ygrid(a); a.legend(loc='upper right',labelspacing=.22,fontsize=6.6,handlelength=2)
-    f.tight_layout(w_pad=1,rect=(0,0,1,.96)); letter(f,A[0],'(a)'); letter(f,A[1],'(b)'); letter(f,A[2],'(c)'); save(f,'Figure_13')
+    f.tight_layout(w_pad=1,rect=(0,0,1,.96)); letter(f,A[0],'(a)'); letter(f,A[1],'(b)'); letter(f,A[2],'(c)'); save(f,'Figure_14')
 def features():
     T=pd.read_csv(R+'table_feature_statistics.csv'); T=T[T.feature.isin(FEATS)]; S=T.reindex(T.train_cliffs_delta.abs().sort_values(ascending=False).index[:14]); f,A=plt.subplots(1,2,figsize=(6.5,3.2),gridspec_kw=dict(width_ratios=[1,1])); a=A[0]; rows(a,14); a.axvline(0,color=INK,lw=.6)
     for i,(u,v,q) in enumerate(zip(S.train_cliffs_delta,S.external_cliffs_delta,S.feature)): c=GC[grp[q]]; a.plot([u,v],[i,i],color=tint(c,.45),lw=2,zorder=1); dot(a,v,i,c,True); dot(a,u,i,c)

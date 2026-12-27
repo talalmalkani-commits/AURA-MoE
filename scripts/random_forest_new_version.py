@@ -1,4 +1,4 @@
-"""Random forest with balancing under a newer scikit-learn (Section 4.6). In version 1.9.1 the speakers for each tree are drawn with a chance proportional to their weight (see random_forest_draw.py).
+"""Random forest with balancing under a newer scikit-learn (Section 4.8). In version 1.9.1 the speakers for each tree are drawn with a chance proportional to their weight (see random_forest_draw.py).
 First install it into its own folder:  pip install --target sk19 --no-deps scikit-learn==1.9.1
 Usage: python scripts/random_forest_new_version.py [folder] [number of processes]"""
 import sys; D = sys.argv[1] if len(sys.argv) > 1 else 'sk19'; sys.path.insert(0, D); sys.path.insert(0, 'scripts')
