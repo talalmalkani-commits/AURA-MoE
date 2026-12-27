@@ -6,6 +6,11 @@ D=pickle.load(open('work/run_full.pkl','rb'))
 def mk_(sd): m=QPhysMoE(Xd[:50],'full'); m.load_state_dict(sd); return m.eval()
 fin=[dict(b,models=[mk_(s) for s in S_]) for b,S_ in D['fin']]; B0=fin[0]; part=sys.argv[1]
 med=np.nanmedian(Xd,0); fill=lambda X:np.where(np.isfinite(X),X,med); G={g:SLICES[g] for g in GROUPS}
+if part=='values':   # SHAP values of single features for every VOICED speaker (first final model)
+    import shap; f=lambda X:B0['a']*np.mean([logit(m,X) for m in B0['models']],0)+B0['b']; rs=np.random.default_rng(SEED); ix=rs.choice(len(Xe),len(Xe),replace=False); bg=fill(Xd[rs.choice(len(Xd),50,replace=False)])
+    sv=shap.Explainer(f,shap.maskers.Independent(bg,max_samples=50),algorithm='permutation',feature_names=FEATS,seed=SEED)(fill(Xe[ix]),max_evals=4*len(FEATS)+4,silent=True).values
+    T_=pd.DataFrame({'feature':FEATS,'group':[g for g in GROUPS for _ in GROUPS[g]],'mean_abs_shap':np.abs(sv).mean(0)}).sort_values('mean_abs_shap',ascending=False); T_.to_csv(R+'table_shap.csv',index=False)
+    np.savez(R+'shap_values.npz',shap=sv,X=Xe[ix],ids=np.array([str(i) for i in ext.id.values[ix]],dtype='U')); print(T_.head(12).round(3).to_string(index=False)); print((T_.groupby('group').mean_abs_shap.sum()/T_.mean_abs_shap.sum()).round(3))
 if part=='shap':
     f=lambda X:B0['a']*np.mean([logit(m,X) for m in B0['models']],0)+B0['b']; rs=np.random.default_rng(42); bg=fill(Xd[rs.choice(len(Xd),200,replace=False)]); X=fill(Xe); K=list(G)
     v={}

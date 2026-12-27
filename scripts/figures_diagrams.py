@@ -142,10 +142,10 @@ def protocol():
     for i in range(4):
         for j in range(4): a.add_patch(Rectangle((xs[1]+.225*j,yt+.49-.155*i),.205,.12,fc=VA if i==j else TR,ec='none'))
     b=ax(xs[2],yt,.9,.62); b.plot(q,1/(1+np.exp(-5*q)),color=ON,lw=1.4); b.axvline(.1,color=INK,lw=.7,ls=(0,(2,1.5))); b.set_ylim(0,1.05); b.set_xlim(-1,1); b.set_xticks([]); b.set_yticks([0,1]); b.tick_params(labelsize=6.6)
-    for k,(h,t) in enumerate((('Preparation',('median fill, limits,','scaling, PCA and','age-sex weights')),('Four networks',('each trained on three','inner folds, scored','on the fourth')),('Calibration',('Platt scaling and','decision limit from','the left-out scores')))):
+    for k,(h,t) in enumerate((('Preparation',('median fill, limits,','scaling, PCA and','age-sex weights')),('Cross-fitting',('four networks trained','on three parts score','the left-out part')),('Calibration',('Platt scaling and','decision limit from','the ensemble scores')))):
         xm=xs[k]+.45; a.text(xm,yt-.17,h,ha='center',va='center',fontsize=7.5,weight='bold'); [a.text(xm,yt-.32-.125*m,l,ha='center',va='center',fontsize=6.8) for m,l in enumerate(t)]
         if k<2: path(a,[(xs[k]+.98,yt+.3),(xs[k+1]-.08 if k==0 else xs[k+1]-.13,yt+.3)],lw=1)
-    a.text(xs[0],yt-.86,'The mean of the four networks is frozen and scores the test part once.',ha='left',va='center',fontsize=7)
+    a.text(xs[0],yt-.86,'A final ensemble of four networks, trained on the whole training part,\nis frozen, calibrated with these values, and scores the test part once.',ha='left',va='center',fontsize=7)
     k=2.6/1618; yb=.3; head_(a,0,.72,'c','External test, no tuning and no refitting'); a.add_patch(Rectangle((0,yb),2.6,.19,fc=TR,ec='none')); txt(a,.07,yb+.09,'all of SVD: 1,618 German speakers'); path(a,[(2.68,yb+.095),(4.95,yb+.095)],lw=1); txt(a,3.8,yb+.19,'five final models, same steps, then frozen',ha='center',fontsize=6.8); a.add_patch(Rectangle((5.03,yb),208*k,.19,fc=TE,ec='none')); txt(a,5.03+208*k+.07,yb+.1,'VOICED: 208'); txt(a,5.03+208*k+.07,yb-.03,'Italian speakers')
     a.set_ylim(.15,H); f.set_size_inches(W,H-.15)
     save(f,'Figure_5')

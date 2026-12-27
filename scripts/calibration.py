@@ -15,7 +15,7 @@ def stat(P, T, y):
         o.append(dict(AUC=roc_auc_score(y, p), Sens=se, Spec=sp, BalAcc=(se + sp) / 2, MCC=matthews_corrcoef(y, d), Brier=((p - y) ** 2).mean(), ECE=ece(y, p), Intercept=a, Slope=s, Brier_prior=((pr - y) ** 2).mean(), ECE_prior=ece(y, pr), Intercept_prior=a2))
     return pd.DataFrame(o).mean()
 def show(n, P, T, y, B=500):
-    g = np.random.default_rng(42); h, d = np.where(y == 0)[0], np.where(y == 1)[0]; m = stat(P, T, y); T = np.broadcast_to(T, P.shape); R_ = pd.DataFrame([stat(P[:, i], T[:, i], y) for i in (np.r_[g.choice(h, len(h)), g.choice(d, len(d))] for _ in range(B))])
+    g = np.random.default_rng(42); h, d = np.where(y == 0)[0], np.where(y == 1)[0]; m = stat(P, T, y); T = np.broadcast_to(T, P.shape); R_ = pd.DataFrame([stat(P[:, i], T[:, i], y[i]) for i in (np.r_[g.choice(h, len(h)), g.choice(d, len(d))] for _ in range(B))])
     return n, '  '.join(f'{k} {m[k]:.3f} ({R_[k].quantile(.025):.3f} to {R_[k].quantile(.975):.3f})' for k in m.index)
 def sep(use, r, k):
     torch.set_num_threads(1); tr, te = (np.arange(len(yd)), None) if k is None else folds[5 * r + k][2:]; seed = 60000 + 1000 * r + (9 if k is None else k); a = aged if use else np.full(len(yd), np.nan)

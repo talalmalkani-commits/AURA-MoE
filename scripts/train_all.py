@@ -1,6 +1,6 @@
 """Trains every model of the paper with cross-fitted ensemble calibration (see fit_bundle in the notebook).
 Each run is a complete nested cross-validation in SVD plus five final models applied to VOICED.
-Usage: python scripts/train_all.py main|restricted|starts [number of processes] [folder with the two embedding files]
+Usage: python scripts/train_all.py main|restricted|starts|bandwidth [number of processes] [folder with the two embedding files]
 Output: one file per run in work/runs/ (scores, probabilities, thresholds, calibration constants)."""
 import sys, os, pickle, re, time; sys.path.insert(0, 'scripts')
 from core import *
@@ -38,6 +38,7 @@ def train_any(X, y, sw, v, seed): return train_control(X, y, sw, v[4:], seed) if
 def features_for(tag):
     k = tag.split('|')
     if k[1] in ('hubert', 'wav2vec2'): return tuple(np.load(f'{EMB}/emb_{c}.npz')[k[1]].astype(float).mean(1) for c in ('svd', 'voiced'))
+    if k[0] in ('winwide', 'winwhole'): return pd.read_csv(f'work/win/svd_{k[0]}.csv').set_index('id').loc[dev.id][FEATS].values.astype(float), Xe      # 60 to 7,800 Hz, or the whole recording (kaggle_bandwidth.py); SVD only, the VOICED value has no meaning
     if k[0].startswith('win'): return tuple(pd.read_csv(f'work/win/{c}_{k[0]}.csv').set_index('id').loc[d.id][FEATS].values.astype(float) for c, d in (('svd', dev), ('voiced', ext)))
     return Xd, Xe
 def one(tag, v, keep, start, use_w, r, f):
@@ -65,6 +66,8 @@ if __name__ == '__main__':
     if part == 'restricted':
         J += [(f'{c}|{n}|{w}', v, c, 0, w) for n, v in dict(AURA='full', **STD).items() for c in KEEP for w in (1, 0)]
         J += [(f'win{w}|AURA|1', 'full', None, 0, 1) for w in ('0.39', '2.0')]
+    if part == 'bandwidth':
+        J += [(f'{t}|{n}|{w}', v, None, 0, w) for t in ('winwide', 'winwhole') for n, v in (('AURA', 'full'), ('LR', 'LogReg'), ('RF', 'RandomForest')) for w in (1, 0)]
     if part == 'starts':
         J += [(f'start{s}|{v}|1', v, None, s, 1) for s in range(5) for v in ('ctl_mlp12', 'ctl_mlp64', 'ctl_moe_all', 'ctl_groups_fixed')]
         J += [(f'start{s}|{v}|{w}', v, None, s, w) for s in range(1, 5) for v, w in (('full', 1), ('full', 0), ('classical_twin', 1), ('no_quantum', 1), ('uniform_gate', 1))]

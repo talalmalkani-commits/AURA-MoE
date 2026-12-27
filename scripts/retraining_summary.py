@@ -12,10 +12,12 @@ def m2(seed,y,ag,sx,cal=3):
         c=[b for b in free if sx[b]==sx[a] and abs(ag[b]-ag[a])<=cal]
         if c: b=min(c,key=lambda b:abs(ag[b]-ag[a])); free.remove(b); o+=[a,b]
     return np.array(o)
-def cva(X,y):
+def cva(a,m,y):
+    """reference model: logistic regression on age, age squared, sex, age by sex (as in age_sex_reference.py)"""
     p=np.zeros(len(y))
     for r in range(5):
-        for tr,te in StratifiedKFold(5,shuffle=True,random_state=SEED+r).split(X,y): p[te]+=make_pipeline(StandardScaler(),RandomForestClassifier(300,min_samples_leaf=5,random_state=0)).fit(X[tr],y[tr]).predict_proba(X[te])[:,1]
+        for tr,te in StratifiedKFold(5,shuffle=True,random_state=SEED+r).split(a,y):
+            q=(a-a[tr].mean())/a[tr].std(); X=np.c_[q,q**2,m,q*m]; p[te]+=LogisticRegression(max_iter=1000).fit(X[tr],y[tr]).predict_proba(X[te])[:,1]
     return A(y,p)
 def dci(y,a,b,B=1000):
     g=np.random.default_rng(42);h,d=np.where(y==0)[0],np.where(y==1)[0]; z=[A(y[i],a[i])-A(y[i],b[i]) for i in (np.r_[g.choice(h,len(h)),g.choice(d,len(d))] for _ in range(B))]; return np.quantile(z,[.025,.975]).round(3)
@@ -34,7 +36,7 @@ for c in (sys.argv[2:] or ('all',)):
             u,b=R_[f'{c}|{n}|0'],R_[f'{c}|{n}|1']; k=b['k']; pu,pb=u['P'].mean(0),b['P'].mean(0); du,db=dec(u).astype(int),dec(b).astype(int); eu,eb=u['Pe'].mean(0),b['Pe'].mean(0)
         y,a,s=yd[k],aged[k],sx[k]; M=[m2(q,y,a,s) for q in range(100)]; mu=np.mean([A(y[q],pu[q]) for q in M]); mb=np.mean([A(y[q],pb[q]) for q in M]); pv=np.median([delong(y[q],pb[q],pu[q])[1] for q in M]); h=y==0; o=h&(a>=40); od=(y==1)&(a>=40)
         ln=f'{c:9s}{n:5s} n {h.sum()}/{(y==1).sum()} age {a[h].mean():.1f}/{a[~h].mean():.1f}'
-        if n=='AURA': ln+=f' men {(s[h]=="M").mean():.2f}/{(s[~h]=="M").mean():.2f} age+sex {cva(np.c_[a,s=="M"],y):.3f}'
+        if n=='AURA': ln+=f' men {(s[h]=="M").mean():.2f}/{(s[~h]=="M").mean():.2f} age+sex {cva(a,(s=="M").astype(float),y):.3f}'
         ln+=f' | unb {A(y,pu):.3f} bal {A(y,pb):.3f} {ci(y,pb)} diff {dci(y,pb,pu)} | matched {len(M[0])//2} {mu:.3f}->{mb:.3f} medP {pv:.2f} win {np.mean([A(y[q],pb[q])>A(y[q],pu[q]) for q in M]):.2f} | rho {stats.spearmanr(a[h],pu[h])[0]:.2f}->{stats.spearmanr(a[h],pb[h])[0]:.2f} | sens {db[y==1].mean():.3f} spec {1-db[h].mean():.3f}'
         if o.sum()>20: ln+=f' | FA40+ {du[o].mean():.3f}->{db[o].mean():.3f} sens40+ {du[od].mean():.3f}->{db[od].mean():.3f}'
         print(ln+f' | ext {A(ye,eu):.3f}->{A(ye,eb):.3f} {dci(ye,eb,eu)}',flush=True)

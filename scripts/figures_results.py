@@ -14,15 +14,17 @@ def ages():
     for a,s,t in zip(A,('(a)','(b)','(c)'),('SVD, no weights','SVD, overlap weights','VOICED')): letter(f,a,s,t) if a is A[0] else letter(f,a,s,t,a.get_position().x0,18)
     save(f,'Figure_3')
 def shortcut():
-    f,A=plt.subplots(1,2,figsize=(6.5,2.25),gridspec_kw=dict(width_ratios=[1,1.1])); a=A[0]; v=[.870,roc_auc_score(yd,un),roc_auc_score(yd,fp)]
-    for i,(q,c) in enumerate(zip(v,(DISORDER,OFF,ON))): a.plot([.5,q],[i,i],color=c,lw=3,solid_capstyle='butt'); dot(a,q,i,c,ms=8); a.text(q+.022,i,f'{q:.3f}',va='center',fontsize=8,weight='bold')
-    a.axvline(.5,color=INK,lw=.6); a.set_xlim(.5,.95); a.set_ylim(2.6,-.6); a.set_yticks(range(3),['Age and sex alone,\nno voice','Voice, not balanced','Voice, balanced']); a.set_xlabel('AUC in SVD (0.5 is chance)'); a.spines['left'].set_visible(False); a.tick_params(axis='y',length=0); xgrid(a)
-    a=A[1]; ed=[18,25,35,45,120]
+    AS=np.load('work/age_sex.npz'); f,A=plt.subplots(1,3,figsize=(6.5,2.3),gridspec_kw=dict(width_ratios=[1,1,1.35])); L=['Age and sex alone,\nno voice','Voice, not balanced','Voice, balanced']
+    for a,y,V in((A[0],yd,(AS['svd'],un,fp)),(A[1],ye,(AS['voiced'],PE.p_no_age_weighting.values,pe))):
+        g=np.random.default_rng(42); h,d=np.where(y==0)[0],np.where(y==1)[0]; ix=[np.r_[g.choice(h,len(h)),g.choice(d,len(d))] for _ in range(2000)]
+        for i,(p,c) in enumerate(zip(V,(DISORDER,OFF,ON))): q=roc_auc_score(y,p); lo,hi=np.quantile([roc_auc_score(y[k],p[k]) for k in ix],[.025,.975]); print(i,round(q,3),lo.round(3),hi.round(3)); a.plot([lo,hi],[i,i],color=c,lw=1.5); dot(a,q,i,c,ms=5); a.text(q,i-.2,f'{q:.3f}',ha='center',va='bottom',fontsize=7.6,weight='bold')
+        a.axvline(.5,color=INK,lw=.6); a.set_xlim(.5,1); a.set_xticks([.5,.6,.7,.8,.9]); a.set_ylim(2.6,-.6); a.set_yticks(range(3),L if a is A[0] else ['']*3); a.set_xlabel('AUC'); a.spines['left'].set_visible(False); a.tick_params(axis='y',length=0); xgrid(a)
+    a=A[2]; ed=[18,25,35,45,120]
     for p,c,m,l,dx,h in((un,OFF,'s','Not balanced',-.06,True),(fp,ON,'o','Balanced',.06,False)):
         q=[p[(yd==0)&(aged>=lo)&(aged<hi)] for lo,hi in zip(ed,ed[1:])]; mu=[x.mean() for x in q]; e=[1.96*x.std(ddof=1)/len(x)**.5 for x in q]; a.errorbar(np.arange(4)+dx,mu,yerr=e,color=c,marker=m,ms=5,lw=1.3,mfc='white' if h else c,mew=1.1,elinewidth=.9,label=l)
-    a.set_xticks(range(4),['18-24','25-34','35-44','45+']); a.set_xlabel('Age of healthy speakers (years)'); a.set_ylabel('Mean disorder score'); a.set_ylim(.32,.56); ygrid(a); a.legend(loc='upper left',bbox_to_anchor=(.02,1)); f.tight_layout(w_pad=2,rect=(0,0,1,.95)); letter(f,A[0],'(a)'); letter(f,a,'(b)'); save(f,'Figure_6')
+    a.set_xticks(range(4),['18-24','25-34','35-44','45+']); a.set_xlabel('Age of healthy speakers (years)'); a.set_ylabel('Mean disorder score'); a.set_ylim(.32,.61); ygrid(a); a.legend(loc='upper left',bbox_to_anchor=(.02,1)); f.tight_layout(w_pad=1.3,rect=(0,0,1,.95)); letter(f,A[0],'(a)','SVD'); letter(f,A[1],'(b)','VOICED',A[1].get_position().x0,18); letter(f,a,'(c)','SVD, healthy speakers'); save(f,'Figure_6')
 def families():
-    L=['AURA-MoE','Logistic regression','SVM (RBF)','Random forest','Gradient boosting','HuBERT (frozen)','wav2vec 2.0 (frozen)']; y=np.arange(7); M=[(.649,.675),(.650,.665),(.640,.674),(.643,.659),(.648,.674),(.651,.684),(.637,.670)]
+    L=['AURA-MoE','Logistic regression','SVM (RBF)','Random forest','Gradient boosting','HuBERT (frozen)','wav2vec 2.0 (frozen)']; y=np.arange(7); M=np.load('work/families.npz')['matched']
     f,A=plt.subplots(1,3,figsize=(6.5,2.6),sharey=True)
     for a,V in((A[0],FD['fam_all']),(A[1],M)):
         rows(a,7)
@@ -87,7 +89,7 @@ def referral():
         left+=V[:,j]
     a.spines['left'].set_visible(False); a.tick_params(axis='y',length=0,labelleft=False); a.set_xlim(0,100.5); a.set_xlabel('Share of voices (%)'); f.tight_layout(w_pad=1.6,rect=(0,0,1,.955)); a.legend(ncol=3,loc='lower left',bbox_to_anchor=(.065,1.035),handlelength=.9,handleheight=.8,columnspacing=1.1); letter(f,A[0],'(a)'); letter(f,a,'(b)','',a.get_position().x0); save(f,'Figure_12')
 def explain():
-    T=pd.read_csv(R+'table_shap.csv'); S=T.sort_values('mean_abs_shap').tail(12); s1=100*T.groupby('group').mean_abs_shap.sum()/T.mean_abs_shap.sum(); J=dict(perturbation=50.1,noise=15.0,spectral=34.8)
+    T=pd.read_csv(R+'table_shap.csv'); S=T.sort_values('mean_abs_shap').tail(12); s1=100*T.groupby('group').mean_abs_shap.sum()/T.mean_abs_shap.sum(); J=json.load(open('work/group_shares.json'))
     f,A=plt.subplots(1,3,figsize=(6.5,2.75),gridspec_kw=dict(width_ratios=[1.15,.95,1.25])); a=A[0]; a.barh(range(12),S.mean_abs_shap,.66,color=[GC[q] for q in S.group]); a.set_yticks(range(12),[nm(q) for q in S.feature]); a.set_ylim(-.6,11.6); a.tick_params(axis='y',length=0); a.set_xlabel('Mean |SHAP| (log-odds)'); a.set_xticks([0,.1,.2]); xgrid(a); a.legend(handles=[Rectangle((0,0),1,1,fc=GC[q],label=q.capitalize()) for q in GC],loc='lower right',handlelength=.9,handleheight=.8,bbox_to_anchor=(1.04,.0))
     a=A[1]
     for q in GC:

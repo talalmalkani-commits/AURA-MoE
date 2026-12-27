@@ -1,7 +1,7 @@
 """Effect of age-sex balancing in seven types of models: all speakers, 200 matchings, weighted AUC, link of score and age (Table 5, Figure 7)."""
 import sys; sys.path.insert(0, 'scripts')
 from core import *
-K = ['AURA', 'LR', 'SVM', 'RF', 'GB', 'hubert', 'wav2vec2']; Z = {k: np.load(f'work/aud_{k}.npz') for k in K}; w = weights(yd, aged, sexd); sx = dev.sex.values; A = roc_auc_score
+K = ['AURA', 'LR', 'SVM', 'RF', 'GB', 'hubert', 'wav2vec2']; Z = {k: dict(np.load(f'work/aud_{k}.npz')) for k in K}; w = weights(yd, aged, sexd); sx = dev.sex.values; A = roc_auc_score
 def holm(p): p = np.asarray(p, float); o = np.argsort(p); a = np.empty(len(p)); a[o] = np.minimum(1, np.maximum.accumulate(p[o] * (len(p) - np.arange(len(p))))); return a
 def pairs(seed):
     g = np.random.default_rng(seed); free = set(np.where(yd == 1)[0]); o = []
