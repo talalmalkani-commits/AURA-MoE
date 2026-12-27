@@ -96,30 +96,33 @@ def flow_fig():
     for y0,y1,c,n,l,yt in((t,m,HEALTHY,57,'healthy',t+.03),(m,e,DISORDER,151,'disorder',(m+e)/2-.025)): a.add_patch(Rectangle((x0,y1),x1+.1-x0,y0-y1,fc=c,ec='none',zorder=2)); a.text(x1+.16,yt,str(n),fontsize=8,weight='bold',va='center'); a.text(x1+.4,yt,l,fontsize=7,va='center')
     save(f,'Figure_2')
 def model():
-    W,H=6.5,4.6; f,a=canvas(W,H); y0=1.75; a.text(0,H-.14,'(a)',fontsize=9.5,weight='bold')
-    xi,xh,xo,xc=.42,1.35,2.12,3.12; G=[('Perturbation',PERT,9,2.38),('Noise',NOISE,5,1.72),('Spectral',SPEC,21,.92)]; yc=y0+1.72; O=[]
-    for (n,c,k,ym) in G:
-        ym+=y0; I=[ym+(i-(k-1)/2)*.047 for i in range(k)]; Hh=[ym+(i-3.5)*(.06 if k>5 else .055) for i in range(8)]
-        for p in I:
-            for q in Hh: a.plot([xi,xh],[p,q],color=tint(c,.3),lw=.18,zorder=1)
-        for q in Hh: a.plot([xh,xo],[q,ym],color=tint(c,.6),lw=.5,zorder=1); node(a,xh,q,.022,c)
-        for p in I: node(a,xi,p,.017,c)
-        O.append(ym)
-    for i,((n,c,k,_),ym) in enumerate(zip(G,O)):
-        node(a,xo,ym,.11,c,f'$l_{i+1}$',tc=INK if c==NOISE else 'white'); a.plot([xo+.11,xc-.13],[ym,yc],color=c,lw=1.5,zorder=1); a.text((xo+xc)/2,(ym+yc)/2+(.1 if i<2 else -.13),f'$g_{i+1}$',ha='center',va='center',fontsize=7.5)
-        a.text(xi-.08,ym+.055,str(k),ha='right',va='center',fontsize=7.5,weight='bold'); a.text(xo-.02,ym+(.2 if i<2 else -.2),n+' expert',ha='center',va='center',fontsize=7)
-    a.text(xi,y0+.3,'features $z$',ha='center',va='center',fontsize=7); a.text(xh,y0+.62,'8 units',ha='center',va='center',fontsize=6.8,color=MUTE)
-    node(a,xc,yc,.13,ON,'$c$',fs=9); a.text(xc,yc+.25,'classical score',ha='center',va='center',fontsize=7)
-    # gate line
-    path(a,[(xi,O[0]+.24),(xi,H-.12),((xo+xc)/2,H-.12),((xo+xc)/2,O[0]-.02)],c=MUTE,lw=.7); a.text(1.35,H-.06,'gate: weights $g$ from all 35 features',ha='center',va='center',fontsize=7)
-    a.patches[-1]
-    # routing weight (Eq. 6)
-    b=f.add_axes([4.02/W,(y0+1.98)/H,.95/W,.62/H]); u=np.linspace(0,.5,60); b.plot([-.5,0],[0,0],color=ON,lw=1.6); b.plot([0,0],[0,.5],color=ON,lw=.8,ls=(0,(2,1.5))); b.plot(u,1/(1+np.exp(-8*u)),color=ON,lw=1.6); b.set_ylim(-.04,1.05); b.set_xlim(-.5,.5); b.set_yticks([0,.5,1],['0','0.5','1']); b.set_xticks([0],['$τ$']); b.set_xlabel('uncertainty $U$',labelpad=1); b.set_ylabel('weight $r$',labelpad=2); b.tick_params(labelsize=6.8)
-    # fourth expert
-    yq=y0+.13; xf=5.42; a.plot([xi,xi],[y0+.2,yq],color=INK,lw=.8,zorder=1); path(a,[(xi,yq),(xh-.12,yq)]); [node(a,xh-.06+.075*i,yq,.024,INK) for i in range(4)]; a.text(xh+.05,yq+.13,'4 principal components',ha='center',va='center',fontsize=6.8)
-    path(a,[(xh+.24,yq),(xc-.13,yq)]); a.text((xh+.24+xc-.13)/2+.12,yq+.13,'',fontsize=6.8); node(a,xc,yq,.13,MUTE,'$q$',hollow=True,fs=9); a.text(xc,yq+.24,'fourth expert',ha='center',va='center',fontsize=7); a.text((xh+.24+xc-.13)/2,yq-.12,'quantum circuit or classical twin',ha='center',va='center',fontsize=6.8)
-    yf=y0+1.2; path(a,[(xc+.13,yc),(xf-.14,yf+.05)],lw=1); path(a,[(xc+.13,yq),(xf-.13,yf-.07)],lw=1,ls=(0,(4,2))); a.text(3.72,yc-.03,'1 − $r$',ha='center',va='center',fontsize=7.5); a.text(4.25,y0+.78,'$r$',ha='center',va='center',fontsize=7.5); a.text(4.42,y0+.5,'only if $U$ > $τ$',ha='left',va='center',fontsize=7)
-    node(a,xf,yf,.14,ON,'$f$',fs=9); a.text(xf,yf-.27,'final score',ha='center',va='center',fontsize=7); path(a,[(xf+.14,yf),(xf+.5,yf)]); a.text(xf+.31,yf+.1,'Platt',ha='center',va='center',fontsize=6.8); a.text(xf+.54,yf,'$p$',ha='left',va='center',fontsize=10); a.text(6.0,yf-.44,'calibrated probability',ha='center',va='center',fontsize=7) if False else a.text(6.48,yf-.11,'calibrated\nprobability',ha='right',va='top',fontsize=6.8,linespacing=1.15)
+    """four rows of equal height (three groups and the fourth expert) and fixed columns"""
+    W,H=6.5,5.2; f,a=canvas(W,H); a.text(0,H-.14,'(a)',fontsize=9.5,weight='bold'); T=dict(ha='center',va='center',fontsize=7)
+    xl,xi,xh,xo,xc,xf,xp=.05,1.2,2.0,2.8,3.85,5.3,6.17; Y=[H-.79-.76*i for i in range(4)]; hh=.5; R=.13
+    G=[('Perturbation',PERT,9),('Noise',NOISE,5),('Spectral',SPEC,21)]; col=lambda y,n: [y+hh*(.5-k/(n-1)) for k in range(n)]
+    def net(y,I,CI,Hd,CH,out,cl,co,r):
+        for u in I:
+            for q in Hd: a.plot([xi,xh],[u,q],color=cl,lw=.18,zorder=1)
+        for q in Hd: a.plot([xh,xo],[q,y],color=co,lw=.5,zorder=1); node(a,xh,q,.023,CH)
+        for u,c in zip(I,CI): node(a,xi,u,r,c)
+    for x,s in ((xi,'features $z$'),(xh,'8 units'),(xo,'experts')): a.text(x,Y[0]+.4,s,**T)
+    for i,(n,c,k) in enumerate(G):
+        y=Y[i]; net(y,col(y,k),[c]*k,col(y,8),c,None,tint(c,.3),tint(c,.6),.017 if k<20 else .0125)
+        a.plot([xo+R,xc-R] if i==1 else [xo+R*.8,xc-R*.75],[y,Y[1]] if i==1 else [y-(1-i)*R*.6,Y[1]+(1-i)*R*.65],color=c,lw=1.5,zorder=1,solid_capstyle='butt')
+        node(a,xo,y,R,c,f'$l_{i+1}$',tc=INK if c==NOISE else 'white',fs=8); txt(a,xl,y+.07,n,weight='bold'); txt(a,xl,y-.07,f'{k} features',color=MUTE)
+    for i,(x,y) in enumerate(((3.44,Y[1]+.45),(3.27,Y[1]+.1),(3.44,Y[1]-.45))): a.text(x,y,f'$g_{i+1}$',ha='center',va='center',fontsize=7.5)
+    # gate: one line above the network, from the features to the weights
+    yg=Y[0]+.56; path(a,[(xi,Y[0]+.49),(xi,yg),(3.44,yg),(3.44,Y[1]+.56)],c=MUTE,lw=.7); a.text((xi+3.44)/2,yg+.09,'gate: weights $g$ from all 35 features',**T)
+    # fourth expert, same columns
+    y=Y[3]; I=col(y,35); net(y,I,[PERT]*9+[NOISE]*5+[SPEC]*21,col(y,4),INK,None,'#D5D9DD','#9AA2AB',.0075); node(a,xo,y,R,MUTE,'$q$',hollow=True,fs=8)
+    txt(a,xl,y+.07,'All groups',weight='bold'); txt(a,xl,y-.07,'35 features',color=MUTE); a.text(xh,y-.38,'4 principal components',**T); a.text(xo+.2,y-.2,'fourth expert: quantum circuit',ha='left',va='center',fontsize=7); a.text(xo+.2,y-.33,'or classical twin',ha='left',va='center',fontsize=7)
+    # scores: straight lines only
+    yc=Y[1]; node(a,xc,yc,R,ON,'$c$',fs=8.5); node(a,xf,yc,R,ON,'$f$',fs=8.5); [a.text(x,yc+d,s,**T) for x,w in((xc,'classical'),(xf,'final')) for d,s in((.34,w),(.22,'score'))]
+    path(a,[(xc+R,yc),(xf-R-.01,yc)],lw=1); a.text((xc+xf)/2,yc+.1,'1 − $r$',ha='center',va='center',fontsize=7.5)
+    a.plot([xo+R,xf],[y,y],color=INK,lw=1,ls=(0,(4,2)),zorder=1); path(a,[(xf,y),(xf,yc-R-.01)],lw=1,ls=(0,(4,2))); a.text(xf+.1,(y+yc)/2+.08,'$r$',ha='left',va='center',fontsize=7.5); a.text(xf+.1,(y+yc)/2-.08,'only if $U$ > $τ$',ha='left',va='center',fontsize=7)
+    path(a,[(xf+R,yc),(xp-.1,yc)],lw=1); a.text((xf+R+xp-.1)/2,yc+.1,'Platt',ha='center',va='center',fontsize=7); a.text(xp,yc,'$p$',ha='center',va='center',fontsize=10); a.text(xp,yc-.2,'calibrated',**T); a.text(xp,yc-.32,'probability',**T)
+    # weight of the fourth expert (Eq. 6), inside the loop that it controls
+    b=f.add_axes([4.3/W,(Y[2]-.2)/H,.72/W,.46/H]); u=np.linspace(0,.5,60); b.plot([-.5,0],[0,0],color=ON,lw=1.4); b.plot([0,0],[0,.5],color=ON,lw=.8,ls=(0,(2,1.5))); b.plot(u,1/(1+np.exp(-8*u)),color=ON,lw=1.4); b.set_ylim(-.04,1.05); b.set_xlim(-.5,.5); b.set_yticks([0,.5,1],['0','0.5','1']); b.set_xticks([0],['$τ$']); b.set_xlabel('uncertainty $U$',labelpad=0,fontsize=7); b.set_ylabel('weight $r$',labelpad=2,fontsize=7); b.tick_params(labelsize=6.6)
     # circuit
     a.text(0,1.36,'(b)',fontsize=9.5,weight='bold'); ys=[1.08-.29*i for i in range(4)]; x0=.68
     for i,y in enumerate(ys): a.plot([x0,6.1],[y,y],color=INK,lw=.6,zorder=1); txt(a,x0-.05,y,'|0⟩',ha='right',fontfamily='DejaVu Sans',fontsize=6.5); txt(a,x0-.27,y,f'$v_{i+1}$',ha='right',fontsize=7.5)
@@ -127,9 +130,9 @@ def model():
         xb=.74+2.66*m; a.plot([xb+.05,xb+2.5],[1.27,1.27],color=INK,lw=.6); [a.plot([q,q],[1.23,1.27],color=INK,lw=.6) for q in(xb+.05,xb+2.5)]; txt(a,xb+1.27,1.36,f'layer {m+1}',ha='center',fontsize=7.2)
         for i,y in enumerate(ys):
             for k,(l,c) in enumerate((('$R_Y$($sθ$)',ON),('$R_Y$($α$)',None),('$R_Z$($β$)',None))): a.add_patch(Rectangle((xb+.05+.5*k,y-.1),.45,.2,fc=SOFT if c else 'white',ec=INK,lw=.5,zorder=2)); a.text(xb+.275+.5*k,y-.005,l,ha='center',va='center',fontsize=6.3,zorder=3)
-            xc_=xb+1.75+.22*i; j=(i+1)%4; a.plot([xc_]*2,[y,ys[j]-(.055 if j>i else -.055)],color=INK,lw=.7,zorder=2); a.add_patch(Circle((xc_,y),.026,fc=INK,ec='none',zorder=3)); a.add_patch(Circle((xc_,ys[j]),.055,fc='white',ec=INK,lw=.7,zorder=3)); a.plot([xc_-.055,xc_+.055],[ys[j]]*2,color=INK,lw=.7,zorder=4); a.plot([xc_]*2,[ys[j]-.055,ys[j]+.055],color=INK,lw=.7,zorder=4)
+            xc_=xb+1.72+.23*i; j=(i+1)%4; a.plot([xc_]*2,[y,ys[j]-(.055 if j>i else -.055)],color=INK,lw=.7,zorder=2); a.add_patch(Circle((xc_,y),.026,fc=INK,ec='none',zorder=3)); a.add_patch(Circle((xc_,ys[j]),.055,fc='white',ec=INK,lw=.7,zorder=3)); a.plot([xc_-.055,xc_+.055],[ys[j]]*2,color=INK,lw=.7,zorder=4); a.plot([xc_]*2,[ys[j]-.055,ys[j]+.055],color=INK,lw=.7,zorder=4)
     for i,y in enumerate(ys): txt(a,6.14,y,f'$Z_{i+1}$',fontsize=7.5)
-    txt(a,6.24,1.3,'measured',ha='center',fontsize=7.2); save(f,'Figure_4')
+    txt(a,6.22,1.36,'measured',ha='center',fontsize=7.2); save(f,'Figure_4')
 def protocol():
     W,H=6.5,3.1; f,a=canvas(W,H); TR,TE,VA=SOFT,ON,tint(ON,.62); x0,cw,ch=.5,.36,.17; ax=lambda x,y,w,h: f.add_axes([(x+.01)/W,y/H,w/W,h/H])
     head_(a,0,H-.13,'a','Outer loop: 5 folds, 5 repeats'); y0=H-.36
