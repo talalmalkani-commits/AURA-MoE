@@ -17,76 +17,56 @@ def voice(n,per,jit,shim,noise,seed):
     for _ in range(per): p=np.arange(int(n*(1+jit*g.normal())))/n; p=p/(p[-1]+p[1]); out.append((1+shim*g.normal())*(am[:,None]*np.sin(2*np.pi*k[:,None]*p+.9*k[:,None]**1.2)).sum(0))
     v=np.concatenate(out); v=v+noise*np.std(v)*np.convolve(g.normal(size=len(v)),np.ones(4)/2,'same'); return v/abs(v).max()
 def overview():
-    """one method figure: data, features, balancing, model, decision, audit"""
-    W,H=6.5,5.3; f,a=canvas(W,H); ax=lambda x,y,w,h: f.add_axes([(x+.01)/W,y/H,w/W,h/H]); T=lambda x,y,s,**k: a.text(x,y,s,**{'fontsize':8.2,'weight':'bold','va':'center',**k}); S=lambda x,y,s,**k: a.text(x,y,s,**{'fontsize':6.9,'va':'center',**k})
-    # recordings
-    T(0,5.2,'Recordings')
-    for y,n,l1,l2,sd in((4.98,'SVD','1,618 German speakers','training and internal test',1),(3.2,'VOICED','208 Italian speakers','external test only',7)):
-        S(0,y,n,weight='bold',color=ON,fontsize=7.6); S(0,y-.14,l1); S(0,y-.27,l2,color=MUTE)
-        for k,(c,l,q) in enumerate(((HEALTHY,'healthy',(.004,.02,.0)),(DISORDER,'disorder',(.05,.2,.3)))): v=voice(150,7,*q,sd+k); yy=y-.63-.43*k; a.plot(np.linspace(0,1.1,len(v)),yy+.15*v,color=c,lw=.7); S(1.1,yy+.2,l,ha='right',fontsize=6.5,color=c)
-    # feature matrix, one block of rows for each group (real data)
-    g=np.random.default_rng(3); Z=np.nan_to_num((Xd-np.nanmean(Xd,0))/np.nanstd(Xd,0)); pk=np.r_[g.choice(np.where(yd==0)[0],8,replace=False),g.choice(np.where(yd==1)[0],8,replace=False)]; u=.054; xm=1.72; yt=3.86; B_=[]; y=yt
-    T(xm-.1,4.05,'35 voice features')
-    for q,c in GC.items():
-        ix=[FEATS.index(v) for v in GROUPS[q]] if q in GROUPS else None; cm=matplotlib.colors.LinearSegmentedColormap.from_list(q,[tint(c,.05),c]); rowsy=[]
-        for r in ix:
-            y-=u; rowsy.append(y+u/2)
-            for j,p in enumerate(pk): a.add_patch(Rectangle((xm+u*j+(.03 if j>7 else 0),y),u,u,fc=cm(np.clip((Z[p,r]+2)/4,0,1)),ec='white',lw=.25,zorder=2))
-        B_.append((c,rowsy,np.mean(rowsy))); y-=.1
-    yb=y+.1; xr=xm+16*u+.03
-    for x0,l,c in((xm+4*u,'healthy',HEALTHY),(xm+12*u+.03,'disorder',DISORDER)): S(x0,yb-.075,l,ha='center',fontsize=6.5,color=c)
-    path(a,[(1.16,4.2),(1.36,4.2),(1.36,3.0),(xm-.07,3.0)],lw=1); path(a,[(1.16,2.42),(1.36,2.42),(1.36,2.6),(xm-.07,2.6)],lw=1,ls=(0,(4,2)))
+    """one method figure on a grid of five equal columns: method (top), balancing (middle), audit (bottom)"""
+    W,H=6.5,4.9; f,a=canvas(W,H); cw,gap=.98,.4; X=[(cw+gap)*i for i in range(5)]; C=[x+cw/2 for x in X]
+    ax=lambda x,y,w,h: f.add_axes([(x+.01)/W,y/H,w/W,h/H]); S=lambda x,y,s,**k: a.text(x,y,s,**{'fontsize':7,'va':'center',**k}); T=lambda x,y,s: S(x,y,s,fontsize=8.2,weight='bold')
+    def arrow(pts,c=INK,ls='-',lw=1.1):
+        (x0,y0),(x1,y1)=pts[-2:]; L=np.hypot(x1-x0,y1-y0); u,v=(x1-x0)/L,(y1-y0)/L; b=(x1-.1*u,y1-.1*v); a.add_patch(Polygon([(x1,y1),(b[0]-.042*v,b[1]+.042*u),(b[0]+.042*v,b[1]-.042*u)],fc=c,ec='none',zorder=3)); q=list(pts[:-1])+[b]; a.plot(*zip(*q),color=c,lw=lw,ls=ls,solid_capstyle='butt',solid_joinstyle='miter',zorder=2)
+    R4=[4.28-.54*i for i in range(4)]; ym=np.mean(R4); yt=H-.1
+    for i,t in enumerate(('Recordings','Voice features','Experts','Final score','Decision')): T(X[i],yt,f'{i+1}  {t}')
+    # 1 recordings: two databases, one healthy and one disordered voice each
+    for k,(n,l,sd) in enumerate((('SVD','1,618 speakers',1),('VOICED','208 speakers',7))):
+        S(X[0],R4[2*k]+.2,f'{n}: {l}')
+        for j,(c,q) in enumerate(((HEALTHY,(.004,.02,.0)),(DISORDER,(.05,.2,.3)))): v=voice(150,5,*q,sd+j); a.plot(np.linspace(X[0],X[0]+cw,len(v)),R4[2*k]-.05-.36*j+.13*v,color=c,lw=.8)
+    arrow([(X[0]+cw+.06,ym),(X[1]-.06,ym)])
+    # 2 features: one square for each feature; 3 experts; 4 final score
+    xf,rf=C[3],.2; G=(('perturbation',PERT,9,9),('noise',NOISE,5,5),('spectral',SPEC,21,7))
+    for i,(n,c,k,m) in enumerate(G):
+        y=R4[i]-.03; nr=-(-k//m); p=.1
+        S(X[1],y+nr*p/2+.085,f'{k} {n}')
+        for j in range(k): a.add_patch(Rectangle((X[1]+p*(j%m),y+nr*p/2-p*(j//m+1)+.008),p-.016,p-.016,fc=c,ec='none'))
+        arrow([(X[1]+cw+.06,y),(C[2]-.22,y)],c); node(a,C[2],y,.16,c,f'$l_{i+1}$',tc=INK if c==NOISE else 'white',fs=9)
+    y=R4[3]-.03; S(X[1],y+.135,'4 principal components')
+    for j in range(4): a.add_patch(Circle((X[1]+.045+.13*j,y),.042,fc=INK,ec='none'))
+    arrow([(X[1]+cw+.06,y),(C[2]-.22,y)],INK,(0,(3.5,2))); node(a,C[2],y,.16,INK,'$q$',hollow=True,fs=9)
+    for i,c in enumerate((PERT,NOISE,SPEC,INK)):
+        y=R4[i]-.03; L=np.hypot(xf-C[2],ym-.03-y); u,v=(xf-C[2])/L,(ym-.03-y)/L; arrow([(C[2]+.22*u,y+.22*v),(xf-(rf+.05)*u,ym-.03-(rf+.05)*v)],c,'-' if i<3 else (0,(3.5,2)))
+    node(a,xf,ym-.03,rf,ON,'$f$',fs=11); S(C[3],R4[0]-.03,'weights set\nby the gate',ha='center',linespacing=1.2); S(C[3],R4[3]-.03,'uncertain\nvoices only',ha='center',linespacing=1.2)
+    # 5 decision
+    arrow([(xf+rf+.06,ym-.03),(X[4]+.0,ym-.03)]); xb=X[4]+.08; h=1.56; y0=ym-.03-h/2
+    for lo,hi,c,l in((0,.36,HEALTHY,'healthy'),(.36,.64,OFF,'refer'),(.64,1,DISORDER,'disorder')): a.add_patch(Rectangle((xb,y0+h*lo+.012),.16,h*(hi-lo)-.024,fc=c,ec='none')); S(xb+.26,y0+h*(lo+hi)/2,l,fontsize=7.5)
+    S(xb+.08,y0+h+.09,'1',ha='center'); S(xb+.08,y0-.09,'0',ha='center'); S(xb+.26,y0+h+.09,'probability')
     # balancing (real data)
-    bins=np.arange(15,96,5); xb=2.0; T(xb-.38,5.2,'Age-sex balancing'); path(a,[(1.16,4.75),(xb-.1,4.75)],lw=1); S(1.52,4.83,'age, sex',ha='center',fontsize=6.6)
-    for k,(q,l) in enumerate(((np.ones(len(yd)),'before'),(W_,'after'))): b=ax(xb+1.12*k,4.4,.86,.68); pyramid(b,aged,yd,q,bins); b.set_ylim(-22,53); b.set_xlim(14,96); bare(b); b.spines[:].set_visible(False); b.patch.set_alpha(0); b.text(94,40,l,ha='right',fontsize=6.8)
-    path(a,[(xb+.9,4.62),(xb+1.1,4.62)],lw=1); xh,xo=3.12,3.66
-    a.plot([xb+1.55,xb+1.55],[4.42,4.27],color=INK,lw=1); path(a,[(xb+1.55,4.27),(xh,4.27),(xh,3.93)],lw=1); S(xb+1.63,4.3,'training weights',fontsize=6.6)
-    # experts
-    xc,yc=4.42,2.98
-    for i,((c,R_,ym),n) in enumerate(zip(B_,('perturbation','noise','spectral'))):
-        hh=[ym+(m-3.5)*.055 for m in range(8)]
-        for p in R_:
-            for q in hh: a.plot([xr+.03,xh],[p,q],color=tint(c,.32),lw=.18,zorder=1)
-        for q in hh: a.plot([xh,xo],[q,ym],color=tint(c,.6),lw=.5,zorder=1); node(a,xh,q,.021,c)
-        node(a,xo,ym,.1,c,f'$l_{i+1}$',tc=INK if c==NOISE else 'white',fs=7); a.plot([xo+.1,xc-.13],[ym,yc],color=c,lw=1.6,zorder=1); S(xo,ym+(.17 if i<2 else -.17),n,ha='center',fontsize=6.8)
-    T(3.78,4.05,'Mixture of experts'); node(a,xc,yc,.14,ON,'gate',fs=6.8); S(xc-.12,yc+.24,'classical score $c$')
-    # fourth expert
-    yq=1.62; xf,yf=5.12,2.62; a.plot([xm+8*u,xm+8*u],[yb-.14,yq],color=INK,lw=.8); path(a,[(xm+8*u,yq),(2.52,yq)]); [node(a,2.59+.075*i,yq,.024,INK) for i in range(4)]; S(2.6,yq-.14,'4 principal components',ha='center',fontsize=6.6); path(a,[(2.87,yq),(3.14,yq)])
-    for i in range(4):
-        yy=yq+.135-.09*i; a.plot([3.2,3.96],[yy,yy],color=INK,lw=.5,zorder=1)
-        for x0,c in((3.27,SOFT),(3.4,'white')): a.add_patch(Rectangle((x0,yy-.032),.1,.064,fc=c,ec=INK,lw=.45,zorder=2))
-        xq=3.6+.09*i; y2=yq+.135-.09*((i+1)%4); a.plot([xq,xq],[yy,y2],color=INK,lw=.5,zorder=2); a.add_patch(Circle((xq,yy),.015,fc=INK,ec='none',zorder=3)); a.add_patch(Circle((xq,y2),.026,fc='white',ec=INK,lw=.5,zorder=3)); a.plot([xq-.026,xq+.026],[y2,y2],color=INK,lw=.4,zorder=4); a.plot([xq,xq],[y2-.026,y2+.026],color=INK,lw=.4,zorder=4)
-    S(3.58,yq-.25,'quantum circuit',ha='center',fontsize=6.6); path(a,[(4.0,yq),(xc-.13,yq)]); node(a,xc,yq,.13,MUTE,'$q$',hollow=True,fs=8.5); S(xc,yq-.2,'fourth expert',ha='center',fontsize=6.8)
-    path(a,[(xc+.14,yc),(xf-.12,yf+.07)],lw=1); path(a,[(xc+.13,yq+.03),(xf-.09,yf-.11)],lw=1,ls=(0,(4,2))); S(4.92,1.98,'uncertain',fontsize=6.6,color=MUTE); S(4.92,1.87,'voices only',fontsize=6.6,color=MUTE); node(a,xf,yf,.13,ON,'$f$',fs=8.5)
-    # decision
-    xd=5.62; path(a,[(xf+.13,yf),(xd-.13,yf)],lw=1); T(xd-.18,3.3,'Decision'); b=ax(xd,2.18,.86,.88); q=np.linspace(-4,4,400); p=1/(1+np.exp(-q))
-    for lo,hi,c in((0,.35,HEALTHY),(.35,.65,OFF),(.65,1,DISORDER)): k=(p>=lo-.005)&(p<=hi+.005); b.plot(q[k],p[k],color=c,lw=2.6,solid_capstyle='butt')
-    b.set_xlim(-4,4); b.set_ylim(0,1.05); bare(b); b.text(-1.0,.08,'healthy',fontsize=6.6,va='center'); b.text(-.55,.5,'refer',ha='right',fontsize=6.6,va='center'); b.text(.75,.86,'disorder',ha='right',fontsize=6.6,va='center'); S(xd+.43,2.08,'calibrated probability',ha='center',fontsize=6.8)
-    # validation
-    xv=5.0; T(xv-.02,5.2,'Nested cross-validation')
-    for i in range(5):
-        for j in range(5): a.add_patch(Rectangle((xv+.2*j,4.93-.125*i),.185,.1,fc=ON if i==j else SOFT,ec='none'))
-    for k,(c,l) in enumerate(((SOFT,'fit'),(ON,'test'))): a.add_patch(Rectangle((xv+1.1,4.93-.16*k),.1,.09,fc=c,ec='none')); S(xv+1.25,4.975-.16*k,l,fontsize=6.6)
-    S(xv,4.29,'5 folds, 5 repeats; every step',fontsize=6.6); S(xv,4.18,'is fitted in the training folds',fontsize=6.6)
+    yb=1.5; bins=np.arange(15,96,5); T(X[0],2.29,'Age-sex balancing'); S(X[0]+1.2,2.29,'(training speakers only)')
+    for k,(q,l) in enumerate(((np.ones(len(yd)),'before'),(W_,'after'))): b=ax(X[k],yb,cw,.62); pyramid(b,aged,yd,q,bins); b.set_ylim(-22,46); b.set_xlim(14,96); bare(b); b.spines[:].set_visible(False); b.patch.set_alpha(0); b.text(94,36,l,ha='right',va='center',fontsize=7)
+    yz=yb+.62*22/68; arrow([(X[0]+cw+.06,yz),(X[1]-.06,yz)]); arrow([(X[1]+cw+.06,yz),(C[2],yz),(C[2],R4[3]-.03-.22)]); S(C[2]+.1,yz+.2,'weights for training\nall experts',linespacing=1.2)
     # audit
-    yl=1.13; path(a,[(xd+.43,1.98),(xd+.43,yl)],False,lw=1); T(0,yl+.16,'Shortcut audit'); a.plot([.43,xd+.43],[yl,yl],color=INK,lw=1); L=('age and sex alone','matched pairs','errors by age','seven model types','external test','explanations'); xs=[.02+1.1*i for i in range(6)]; w,h=.82,.5; ya=.28
-    for x,l in zip(xs,L): path(a,[(x+w/2,yl),(x+w/2,yl-.22)],lw=1); S(x+w/2,.14,l,ha='center',fontsize=7)
-    b=ax(xs[0],ya,w,h); q=np.linspace(15,95,200)
+    yl=1.2; arrow([(xb+.08,y0-.2),(xb+.08,yl+.02)]); a.plot([0,W-.02],[yl,yl],color=INK,lw=1.1); T(X[0],yl-.15,'Shortcut audit'); w,h,ya=cw,.56,.24
+    for x,l in zip(C,('age and sex alone','matched pairs','errors by age','external test','explanations')): S(x,.11,l,ha='center')
+    n0=len(f.axes); b=ax(X[0],ya,w,h); q=np.linspace(15,95,200)
     for c,col in((0,HEALTHY),(1,DISORDER)): v=stats.gaussian_kde(aged[yd==c],.35)(q); b.fill_between(q,0,v,color=tint(col,.25),lw=0,zorder=1); b.plot(q,v,color=col,lw=1.2)
     b.set_ylim(0,.07); b.set_xlim(15,95)
-    b=ax(xs[1],ya,w,h); g=np.random.default_rng(4)
-    for i in range(6): v=.3+.35*g.random(); d=.1*g.normal(); b.plot([i,i],[v-.13+d*0,v+.17],color=RULE,lw=1.2,zorder=1); b.plot(i,v-.13,'o',color=HEALTHY,ms=3.6); b.plot(i,v+.17,'o',color=DISORDER,ms=3.6)
-    b.set_xlim(-.6,5.6); b.set_ylim(0,1)
-    b=ax(xs[2],ya,w,h); b.plot([0,1,2],[.25,.5,.72],color=OFF,marker='o',ms=3.6,mfc='white',lw=1.3); b.plot([0,1,2],[.24,.31,.36],color=ON,marker='o',ms=3.6,lw=1.3); b.set_xlim(-.3,2.3); b.set_ylim(0,1)
-    b=ax(xs[3],ya,w,h)
-    for i,(p0,p1) in enumerate(FAM): b.plot([p0,p1],[i,i],color=RULE,lw=1.4,zorder=1); b.plot(p0,i,'o',ms=3,mfc='white',mec=OFF); b.plot(p1,i,'o',ms=3,color=ON)
-    b.set_ylim(6.7,-.7); b.set_xlim(.715,.803)
-    b=ax(xs[4],ya,w,h)
-    for y_,p_,c,ls in((yd,PI.p_full.values,ON,'-'),(ye,PE.p_full.values,PERT,'-')): q1,q2,_=roc_curve(y_,p_); b.plot(q1,q2,color=c,lw=1.2,ls=ls)
+    b=ax(X[1],ya,w,h)
+    for i,v in enumerate((.42,.56,.36,.5,.62)): b.plot([i,i],[v-.15,v+.15],color=RULE,lw=1.4,zorder=1); b.plot(i,v-.15,'o',color=HEALTHY,ms=4); b.plot(i,v+.15,'o',color=DISORDER,ms=4)
+    b.set_xlim(-.6,4.6); b.set_ylim(0,1)
+    b=ax(X[2],ya,w,h); b.plot([0,1,2],[.25,.5,.75],color=OFF,marker='o',ms=4,mfc='white',lw=1.3); b.plot([0,1,2],[.24,.31,.38],color=ON,marker='o',ms=4,lw=1.3); b.set_xlim(-.3,2.3); b.set_ylim(0,1)
+    b=ax(X[3],ya,w,h)
+    for y_,p_,c in((yd,PI.p_full.values,ON),(ye,PE.p_full.values,PERT)): q1,q2,_=roc_curve(y_,p_); b.plot(q1,q2,color=c,lw=1.2)
     b.plot([0,1],[0,1],color=RULE,lw=.7); b.set_xlim(0,1); b.set_ylim(0,1.02)
-    b=ax(xs[5],ya,w,h); V=pd.read_csv(R+'table_shap.csv').sort_values('mean_abs_shap',ascending=False).head(7); b.barh(range(7),V.mean_abs_shap,.62,color=[GC[q] for q in V.group]); b.set_ylim(6.7,-.6)
-    for b in f.axes[-6:]: bare(b)
+    b=ax(X[4],ya,w,h); V=pd.read_csv(R+'table_shap.csv').sort_values('mean_abs_shap',ascending=False).head(6); b.barh(range(6),V.mean_abs_shap,.62,color=[GC[q] for q in V.group]); b.set_ylim(5.7,-.6)
+    for b in f.axes[n0:]: bare(b)
     save(f,'Figure_1')
+
 def flow():
     """band width is proportional to the number of speakers"""
     W,H=6.5,2.9; f,a=canvas(W,H); k=1.15/1853; top=2.58; X=[.0,1.35,2.7,4.05]; N=[1853,1832,1776,1618]; ex=[21,56,158]; T=['with both healthy and\ndisorder labels','without a recording at\n18 years or older','without audio (157 healthy,\n1 disorder)']

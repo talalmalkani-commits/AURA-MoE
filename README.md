@@ -1,5 +1,7 @@
 # Code and saved results for the paper "Auditing Age-Related Shortcut Learning in Voice Disorder Classification"
 
+Saddam Hussain Khan, Talal Saeed, Shams ur Rehman, Qurat-ul-ain Mastoi, Toqeer Ali Syed
+
 Run every script from this folder, for example `python scripts/similar_age_auc.py`. All inputs and outputs are in `work/`.
 The audio is not included. SVD: https://doi.org/10.5281/zenodo.16874898. VOICED: https://doi.org/10.13026/C25Q2N.
 
