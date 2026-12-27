@@ -56,7 +56,7 @@ Other documents: `ANALYSIS_PLAN_2.md` (plan of the split of the AUC, the models 
 | 4 | `physiological_consistency.py <model>` | PCS of one model (needs `work/runs/models/`) | Section 4.11 |
 | 5 | `figure_data.py`, `figures_diagrams.py`, `figures_results.py` | All figures as PDF, EPS, SVG and PNG in `figures/` | Figures 1 to 14, A1 |
 
-Random forests with weights depend slightly on the computer, even with the same package versions. Eight of the 13 balanced random forests of `train_all_recordings.py` were trained on the computer of the main analysis and the other recordings on Kaggle. With all 13 from Kaggle, no AUC changed by more than 0.001 and no conclusion changed.
+Random forests with weights depend slightly on the computer, even with the same package versions. Eight of the 13 balanced random forests of `train_all_recordings.py` were trained on the computer of the main analysis and the other recordings on Kaggle. With all 13 from Kaggle, no AUC changed by more than 0.002 and no conclusion changed.
 
 ## Correction of the calibration
 
